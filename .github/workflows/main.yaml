@@ -1,0 +1,46 @@
+name: Deploy Ocheverse
+
+on:
+  push:
+    branches: ['main'] 
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v2
+
+      - name: Deploy to Server via SSH
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          command_timeout: 200m
+          script: |
+            echo "Starting deployment..."
+
+            cd /usr/ocheg/Ocheverse.ng
+
+            echo "Pulling latest changes..."
+            git pull origin main
+
+            echo "Building Docker image..."
+            docker build -t ocheverse:latest .
+
+            echo "Stopping and removing old container (if exists)..."
+            docker rm -f ocheverse || true
+
+            echo "Running new container..."
+            docker run --name ocheverse -d -p 6065:6065 ocheverse:latest
+
+            echo "Sleeping for health check..."
+            sleep 5
+
+            echo "Health check:"
+            curl --fail http://localhost:6065 || echo "⚠️ App may not be responding yet"
+
+            echo "✅ Deployment completed successfully."

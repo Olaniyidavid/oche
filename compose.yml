@@ -1,0 +1,12 @@
+version: '3.8'
+
+services:
+  ocheverse:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "6065:6065"
+    environment:
+      - PORT=6065
+    command: npm run start
